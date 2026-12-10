@@ -8,7 +8,11 @@
    Fires obra:stage (detail.index) when the stage changes and obra:end when a play reaches the end.
    Tests set window.__noAutoplay = true: the clock is built but waits until something moves it.
    Reduced motion: html.static-hero, the real photo and a static list carry the hero; no clock, no canvas.
-   When 3D will not run (obra:fallback from js/scene.js, at start or mid-play) the hero ends the same way. */
+   When 3D will not run (obra:fallback from js/scene.js, at start or mid-play) the build still plays, as a photo
+   timelapse (js/fallback.js) on the same clock, rail and end controls: see "3D will not run" below.
+   Both pictures carry a small tag on themselves (#hero-stack-tag, #hero-photo-tag): the timelapse's reads
+   "Recreación" while a recreated frame shows and "Foto real" once the real photo alone is on screen; the real photo's
+   reads "Foto real". The honesty line under the rail says the same, but on a short phone it falls below the fold. */
 (function () {
   'use strict';
 
@@ -40,7 +44,14 @@
   var realBtn = document.getElementById('hero-real');
   var replayBtn = document.getElementById('hero-replay');
   var orbitHint = document.getElementById('hero-orbit');
+  var stackEl = document.getElementById('hero-stack');
+  // The honesty tags on the pictures (css/site.css .shot-tag): the timelapse's frames 1 to 4 are recreations
+  var stackTag = document.getElementById('hero-stack-tag');
+  var photoTag = document.getElementById('hero-photo-tag');
+  var TAG = { recreated: 'Recreación', real: 'Foto real' };
 
+  var mode = '3d';      // '3d', 'stack' (the photo timelapse) or 'static' (the hero ends as under reduced motion)
+  var stack = null;     // the timelapse's controller (js/fallback.js) once mode is 'stack'
   var stageIdx = -1;
   var fills = [];
   var finalOn = false;
@@ -59,7 +70,7 @@
   /* DOM from progress: the rail fill and current stage, the orbit window, the end controls */
   function applyDom(p) {
     if (p > 0) hero.classList.add('is-on');
-    hero.classList.toggle('can-orbit', p >= ORBIT_FROM);
+    hero.classList.toggle('can-orbit', mode === '3d' && p >= ORBIT_FROM);
     if (p < ORBIT_FROM) orbit.t = 0;
 
     items.forEach(function (li, i) {
@@ -95,9 +106,10 @@
   }
 
   function showPhoto(on) {
-    on = !!on;
+    on = !!on && mode === '3d'; // the timelapse already ends on the real photo
     if (on === photoOn) return;
     photoOn = on;
+    if (on) placePhoto();
     hero.classList.toggle('photo-on', on);
     photo.setAttribute('aria-hidden', on ? 'false' : 'true');
     realBtn.textContent = on ? 'Volver al 3D' : 'Ver la obra real';
@@ -115,6 +127,7 @@
   function replay() {
     showPhoto(false);
     orbit.t = 0;
+    if (stack) stack.rewind(); // the finished photo fades out over the lot instead of cutting to it
     clock.replay();
   }
 
@@ -126,7 +139,7 @@
   var firstRender = 0;
 
   function wake(ms) {
-    if (fellBack) return;
+    if (mode === 'static') return;
     busyUntil = Math.max(busyUntil, performance.now() + (ms || 0));
     dirty = true;
     if (!raf) raf = window.requestAnimationFrame(frame);
@@ -134,6 +147,12 @@
 
   function frame(now) {
     raf = 0;
+    if (mode === 'stack') {
+      // the timelapse: a fade it started (the finished photo leaving) asks for frames of its own
+      var more = drawStack(now);
+      if (more || now < busyUntil) raf = window.requestAnimationFrame(frame);
+      return;
+    }
     var dt = lastFrame ? Math.min(now - lastFrame, 50) : 16.7;
     lastFrame = now;
     var kp = 1 - Math.pow(0.94, dt / 16.7);
@@ -167,7 +186,7 @@
   /* Mouse parallax, and drag to orbit the finished house (from ORBIT_FROM); a vertical swipe still scrolls */
   function onText(e) { return !!(e.target.closest && e.target.closest('a, button, .hero__copy, .rail, .hero__note, .hero__final')); }
   hero.addEventListener('pointerdown', function (e) {
-    if (clock.progress() < ORBIT_FROM || photoOn || onText(e)) return;
+    if (mode !== '3d' || clock.progress() < ORBIT_FROM || photoOn || onText(e)) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     orbit.dragging = true; orbit.lastX = e.clientX; orbit.pid = e.pointerId;
   });
@@ -180,7 +199,7 @@
       wake(0);
       return;
     }
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || mode !== '3d') return;
     var r = hero.getBoundingClientRect();
     pointer.tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
     pointer.ty = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
@@ -189,7 +208,7 @@
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
     hero.addEventListener(ev, function () {
       orbit.dragging = false;
-      if (ev === 'pointerleave') { pointer.tx = 0; pointer.ty = 0; wake(0); }
+      if (ev === 'pointerleave' && mode === '3d') { pointer.tx = 0; pointer.ty = 0; wake(0); }
     });
   });
 
@@ -201,11 +220,11 @@
       if (inView) wake(0);
     }, { threshold: 0 }).observe(hero);
   }
-  window.addEventListener('resize', function () { wake(250); });
+  window.addEventListener('resize', function () { wake(250); if (photoOn) placePhoto(); });
 
   /* Start: 800 ms (AUTOPLAY_DELAY_MS) after the scene is ready, the build plays by itself */
   function onReady() {
-    if (ready || fellBack) return;
+    if (ready || mode !== '3d') return;
     ready = true;
     wake(0);
     if (window.__noAutoplay !== true) clock.play();
@@ -213,26 +232,161 @@
   document.addEventListener('obra:ready', onReady);
   if (window.obraScene) onReady();
 
-  /* 3D will not run (window.obraGate.reason says why): the clock stops, no frame is drawn again, and the static
-     hero (the real photo and the stage list) takes the place of the canvas and the rail, as under reduced motion */
-  var fellBack = false;
+  /* 3D will not run (obra:fallback; window.obraGate.reason says why). No 3D frame is drawn again; the photo
+     timelapse (js/fallback.js) takes the canvas's place on the same clock, rail and end controls, without the orbit
+     and without "Ver la obra real" (the timelapse ends on the real photo).
+     - Known before the play (forced, no WebGL, weak device, the start timed out or failed): the finished photo shows
+       until the five frames are decoded (4 s cap), then the clock starts, as it would have on obra:ready.
+     - Mid-play ('slow'): the clock pauses where it is and the 3D's last frame stays on the canvas (js/scene.js);
+       once the frames are in (4 s cap) the stack shows that moment at full opacity at once, over it, and the clock
+       goes on from there. There is never a frame with neither the 3D nor a photo.
+     Once the photos have been painted over it, the canvas fades out and the scene gives its GPU memory back
+     (window.obraScene.release). On phones the frames sit between the copy and the bottom panel, where the 3D house
+     stands (placeStack); the hero's size and the copy never move. Without js/fallback.js or a single frame that
+     loads, the static hero. */
+  var narrowMq = window.matchMedia((window.MODERA && window.MODERA.NARROW_MEDIA) || '(max-width: 900px)');
+  var copyEl = hero.querySelector('.hero__copy');
+  var STACK_GAP_TOP = 12;    // between the copy's last line and the picture
+  var STACK_GAP_BOTTOM = 10; // between the picture and the stage caption or the end controls
+  var CANVAS_FADE_MS = 350;  // css/site.css .hero.is-photos .hero__canvas
+
+  function releaseScene() {
+    var s = window.obraScene;
+    if (s && typeof s.release === 'function') s.release();
+  }
+
   function toStatic() {
-    if (fellBack) return;
-    fellBack = true;
+    if (mode === 'static') return;
+    mode = 'static';
     clock.pause();
     if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+    hero.classList.remove('is-stack', 'is-photos');
     root.classList.add('static-hero');
+    releaseScene();
   }
-  document.addEventListener('obra:fallback', toStatic);
+
+  // The photos are on: after two frames they have been painted over the canvas; then it fades out and is let go
+  function photosOn() {
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        if (mode !== 'stack') return;
+        hero.classList.add('is-photos');
+        window.setTimeout(releaseScene, CANVAS_FADE_MS + 50);
+      });
+    });
+  }
+
+  // Narrow layout: the box from under the copy to the highest of the end controls and the six stage captions, which
+  // all stand on the rail. A caption is laid out only while its stage is on, so each is switched on for one read
+  // (inside this task: nothing is painted). Offsets ignore the intro's transforms.
+  function placeStack() {
+    if (mode !== 'stack') return;
+    if (!narrowMq.matches) { stackEl.style.top = ''; stackEl.style.bottom = ''; placeTag(stackTag); return; }
+    var track = finalEl.offsetParent;
+    if (!track) return;
+    var top = copyEl.offsetTop + copyEl.offsetHeight + STACK_GAP_TOP;
+    var panelTop = finalEl.offsetTop;
+    items.forEach(function (li) {
+      var txt = li.querySelector('.rail__txt');
+      var on = li.classList.contains('is-on');
+      if (!on) li.classList.add('is-on');
+      panelTop = Math.min(panelTop, txt.offsetTop);
+      if (!on) li.classList.remove('is-on');
+    });
+    var bottom = Math.max(track.offsetTop + panelTop - STACK_GAP_BOTTOM, top + 1);
+    var gapTop = Math.round(top), gapBottom = Math.round(hero.offsetHeight - bottom);
+    stackEl.style.top = gapTop + 'px';
+    stackEl.style.bottom = gapBottom + 'px';
+    placeTag(stackTag, gapTop, hero.offsetHeight - gapBottom, 0.5);
+  }
+
+  // Narrow layout, "Ver la obra real": the whole photo where the 3D house stands, between the copy and the end
+  // controls, as the timelapse sits; the photo's padding (its own dark background) covers the rest of the 3D. It
+  // keeps that place while it fades out. Wide, it covers the hero under the scrims (css/site.css).
+  function placePhoto() {
+    var track = finalEl.offsetParent;
+    if (!narrowMq || !narrowMq.matches || !track) { photo.style.paddingTop = ''; photo.style.paddingBottom = ''; placeTag(photoTag); return; }
+    var top = copyEl.offsetTop + copyEl.offsetHeight + STACK_GAP_TOP;
+    var bottom = Math.max(track.offsetTop + finalEl.offsetTop - STACK_GAP_BOTTOM, top + 1);
+    var padTop = Math.round(top), padBottom = Math.round(hero.offsetHeight - bottom);
+    photo.style.paddingTop = padTop + 'px';
+    photo.style.paddingBottom = padBottom + 'px';
+    placeTag(photoTag, padTop, hero.offsetHeight - padBottom, PHOTO_POS_Y);
+  }
+
+  // Narrow layout: a tag goes flush into the top-left corner of the picture an image draws with object-fit: contain
+  // between top and bottom across the hero (posY: the image's object-position from the top), the corner that shows
+  // sky in all five frames. The timelapse's push-in only makes the picture larger around it. Wide (no arguments):
+  // css/site.css places it, top right under the bar.
+  var PICTURE_ASPECT = 1600 / 863; // the five frames and the real photo share it (index.html width and height)
+  var PHOTO_POS_Y = 0.55;          // css/site.css .hero__photo object-position on phones
+  function placeTag(tag, top, bottom, posY) {
+    if (!tag) return;
+    if (top === undefined) { tag.style.left = ''; tag.style.top = ''; return; }
+    var W = hero.offsetWidth, H = Math.max(bottom - top, 1);
+    var w = Math.min(W, H * PICTURE_ASPECT), h = w / PICTURE_ASPECT;
+    tag.style.left = ((W - w) / 2).toFixed(2) + 'px'; // exact: the picture itself sits on a fraction of a pixel
+    tag.style.top = (top + (H - h) * posY).toFixed(2) + 'px';
+  }
+
+  // The timelapse at the clock's progress, and its tag in the same frame: "Foto real" only while the real photo
+  // alone is on screen
+  function drawStack(now) {
+    var more = stack.render(clock.progress(), now);
+    var words = stack.real() ? TAG.real : TAG.recreated;
+    if (stackTag && stackTag.textContent !== words) stackTag.textContent = words;
+    return more;
+  }
+
+  function toStack() {
+    if (mode !== '3d') return;
+    if (!stackEl || !window.ObraFallback) { toStatic(); return; }
+    var atStart = clock.progress() === 0;
+    var resume = clock.playing();
+    mode = 'stack';
+    clock.pause();
+    if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+    showPhoto(false);
+    orbit.dragging = false; orbit.t = 0; orbit.cur = 0;
+    pointer.x = pointer.tx = 0; pointer.y = pointer.ty = 0;
+    hero.classList.remove('can-orbit');
+    hero.classList.add('is-stack');
+    placeStack();
+    if ('ResizeObserver' in window) new ResizeObserver(placeStack).observe(copyEl);
+    window.addEventListener('resize', placeStack);
+    if (narrowMq.addEventListener) narrowMq.addEventListener('change', placeStack);
+
+    stack = window.ObraFallback.create(stackEl);
+    stack.begin({
+      cover: atStart,
+      onShow: function () {
+        // drawn before it shows; mid-play it shows at once over the 3D's last frame (at the start it fades in, as
+        // the rest of the hero does, over a canvas that never drew). Its tag shows with it.
+        drawStack(performance.now());
+        if (!atStart) stackEl.classList.add('is-cut');
+        stackEl.classList.add('is-on');
+        if (stackTag) stackTag.classList.add('is-on');
+        wake(0);
+        photosOn();
+      },
+      onReady: function () {
+        wake(0);
+        if (atStart ? window.__noAutoplay !== true : resume) clock.play();
+      },
+      onFail: toStatic
+    });
+  }
+  document.addEventListener('obra:fallback', toStack);
 
   applyDom(clock.progress());
 
   window.obraHero = {
-    progress: function () { return fellBack ? 1 : clock.progress(); },
+    progress: function () { return mode === 'static' ? 1 : clock.progress(); },
     seekStage: seekStage,
     replay: replay,
     showPhoto: showPhoto,
     orbit: function (deg) {
+      if (mode !== '3d') return 0;
       if (typeof deg === 'number' && deg === deg) {
         orbit.t = clamp(deg, -20, 20); orbit.dragged = true; orbitHint.classList.add('is-done'); wake(0);
       }

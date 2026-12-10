@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="es-SV" data-type="1">
+<html lang="es-SV">
 <head>
-  <meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modera Group · Soluciones integrales para la construcción</title>
@@ -13,8 +13,6 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
-<!-- Typography review, temporary: ?tipo=2, ?tipo=3 or ?revisar. Remove this line and js/review.js before launch. -->
-<script src="js/review.js"></script>
 </head>
 <body>
 
@@ -94,7 +92,23 @@
 
 <section class="hero" id="inicio" aria-labelledby="hero-title">
   <canvas class="hero__canvas" id="obra-canvas" aria-hidden="true"></canvas>
-  <img class="hero__photo" id="hero-photo" src="assets/catalog/contenedor-rancho-3alfredos-exterior.jpg" width="1600" height="863" alt="Contenedor de 40 pies con ventanales de marco negro, techo metálico y deck, Rancho Los 3 Alfredos, El Congo" decoding="async" fetchpriority="low" aria-hidden="true">
+  <!-- The photo timelapse (js/fallback.js) when the 3D will not run: one shot at five stages, the finished photo
+       first so it paints first. Frames 1 to 4 recreate the stages and are decorative (the rail names them); frame 5
+       is the real photo and says what it shows. The tag after it says on the picture itself which one is on screen
+       (js/hero.js): the honesty line under the rail can fall below the fold on a short phone. -->
+  <div class="stack" id="hero-stack">
+    <img data-stage="5" src="assets/stages/05-terminado.jpg" srcset="assets/stages/05-terminado-sm.jpg 800w, assets/stages/05-terminado.jpg 1600w" sizes="(max-width: 480px) 266px, 100vw" width="1600" height="863" alt="Contenedor de 40 pies con ventanales de marco negro, techo metálico y deck, Rancho Los 3 Alfredos, El Congo" loading="eager" decoding="async" fetchpriority="low">
+    <img data-stage="1" src="assets/stages/01-terreno.jpg" srcset="assets/stages/01-terreno-sm.jpg 800w, assets/stages/01-terreno.jpg 1394w" sizes="(max-width: 480px) 266px, 100vw" width="1394" height="752" alt="" loading="eager" decoding="async" fetchpriority="low">
+    <img data-stage="2" src="assets/stages/02-cimientos.jpg" srcset="assets/stages/02-cimientos-sm.jpg 800w, assets/stages/02-cimientos.jpg 1394w" sizes="(max-width: 480px) 266px, 100vw" width="1394" height="752" alt="" loading="eager" decoding="async" fetchpriority="low">
+    <img data-stage="3" src="assets/stages/03-contenedor.jpg" srcset="assets/stages/03-contenedor-sm.jpg 800w, assets/stages/03-contenedor.jpg 1394w" sizes="(max-width: 480px) 266px, 100vw" width="1394" height="752" alt="" loading="eager" decoding="async" fetchpriority="low">
+    <img data-stage="4" src="assets/stages/04-ventanas.jpg" srcset="assets/stages/04-ventanas-sm.jpg 800w, assets/stages/04-ventanas.jpg 1394w" sizes="(max-width: 480px) 266px, 100vw" width="1394" height="752" alt="" loading="eager" decoding="async" fetchpriority="low">
+  </div>
+  <span class="shot-tag" id="hero-stack-tag" aria-hidden="true">Recreación</span>
+  <!-- "Ver la obra real" over the 3D: drawn across the whole width (whole on phones, covering on wide screens), so a
+       3x phone takes the large file. Lazy, and without a box until the 3D play starts (css/site.css), so the
+       timelapse and the static hero, which never show it, never fetch it. -->
+  <img class="hero__photo" id="hero-photo" src="assets/stages/05-terminado.jpg" srcset="assets/stages/05-terminado-sm.jpg 800w, assets/stages/05-terminado.jpg 1600w" sizes="100vw" width="1600" height="863" alt="Contenedor de 40 pies con ventanales de marco negro, techo metálico y deck, Rancho Los 3 Alfredos, El Congo" loading="lazy" decoding="async" aria-hidden="true">
+  <span class="shot-tag shot-tag--photo" id="hero-photo-tag" aria-hidden="true">Foto real</span>
   <div class="hero__scrim" aria-hidden="true"></div>
   <div class="hero__scrim hero__scrim--end" aria-hidden="true"></div>
 
@@ -138,8 +152,9 @@
   </div>
 
   <div class="hero__static">
+    <!-- the timelapse's last frame, with its srcset and sizes, so under reduced motion it is the same download -->
     <figure class="static__fig">
-      <img src="assets/catalog/contenedor-rancho-3alfredos-exterior.jpg" width="1600" height="863" alt="Contenedor de 40 pies con ventanales de marco negro, techo metálico y deck, Rancho Los 3 Alfredos, El Congo" loading="lazy" decoding="async">
+      <img src="assets/stages/05-terminado.jpg" srcset="assets/stages/05-terminado-sm.jpg 800w, assets/stages/05-terminado.jpg 1600w" sizes="(max-width: 480px) 266px, 100vw" width="1600" height="863" alt="Contenedor de 40 pies con ventanales de marco negro, techo metálico y deck, Rancho Los 3 Alfredos, El Congo" loading="lazy" decoding="async">
     </figure>
     <p class="static__cap">La obra real: Rancho Los 3 Alfredos, El Congo, diciembre 2025.</p>
     <ol class="static__list" aria-label="Etapas de construcción">
@@ -299,7 +314,7 @@
       <p class="cta__q">¿Quiere conocer precios y tiempos de entrega?</p>
       <div class="cta__go">
         <a class="btn btn--gold" data-wa="contenedores" href="https://wa.me/50373186765?text=Hola%2C%20vi%20el%20sitio%20de%20Modera%20Group%20y%20quiero%20cotizar%20un%20contenedor%20modificado." target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg>Cotizar por WhatsApp</a>
-        <a class="link" href="#contacto" data-tipo="Contenedor 20 pies">o déjenos sus datos</a>
+        <a class="link" href="#contacto" data-tipo="Contenedor 20 pies" data-tipo-by-size>o déjenos sus datos</a>
       </div>
     </div>
   </div>
@@ -653,6 +668,7 @@
           <div class="sent__actions">
             <a class="btn btn--gold" id="sent-wa" data-wa="general" href="https://wa.me/50373186765?text=Hola%2C%20vi%20el%20sitio%20de%20Modera%20Group%20y%20quiero%20cotizar." target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-wa"/></svg>Abrir WhatsApp</a>
             <a class="link" id="sent-mail" href="mailto:ccscuellar@gmail.com,renebarillas.es@gmail.com">O escríbanos por correo</a>
+            <button type="button" class="link" id="sent-again">Enviar otra consulta</button>
           </div>
         </div>
       </div>
@@ -710,6 +726,7 @@
 <script src="js/timeline.js" defer></script>
 <script src="js/page.js" defer></script>
 <script src="js/form.js" defer></script>
+<script src="js/fallback.js" defer></script>
 <script src="js/hero.js" defer></script>
 <script src="js/scene.js" defer></script>
 </body>

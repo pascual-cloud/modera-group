@@ -3,16 +3,20 @@
    1px hairlines and the primary button. */
 
 :root {
+  /* Colours ship as hex and rgba: an older phone (Chromium before 111, Samsung Internet 21 and older, Safari before
+     15.4) drops a colour written in the OKLCH function whole, and a token like --bg would paint nothing. Each value
+     is the exact 8-bit conversion of the OKLCH it was chosen in (lightness, chroma, hue), noted beside it;
+     tests/check-refs.mjs fails if the OKLCH function appears in css/ or index.html. */
   /* two near-black grounds that alternate section by section, so each one reads as a block */
-  --bg: oklch(0.14 0.012 75);
-  --bg-2: oklch(0.172 0.013 75);
-  --bg-3: oklch(0.22 0.016 75);
+  --bg: #0c0805;     /* OKLCH 0.14 0.012 75; rgba(12, 8, 5, a) where it is laid over a picture */
+  --bg-2: #130f0a;   /* OKLCH 0.172 0.013 75 */
+  --bg-3: #1f1a12;   /* OKLCH 0.22 0.016 75 */
   --ground: var(--bg);
-  --line: oklch(0.28 0.014 75);
-  --line-2: oklch(0.38 0.014 75);
-  --ink: oklch(0.965 0.01 80);
-  --ink-2: oklch(0.83 0.014 80);
-  --ink-3: oklch(0.68 0.014 80);
+  --line: #2d2821;   /* OKLCH 0.28 0.014 75 */
+  --line-2: #47413a; /* OKLCH 0.38 0.014 75 */
+  --ink: #f7f3ec;    /* OKLCH 0.965 0.01 80 */
+  --ink-2: #ccc6bd;  /* OKLCH 0.83 0.014 80 */
+  --ink-3: #9d978f;  /* OKLCH 0.68 0.014 80 */
   --gold: #e0a838;
   --gold-hi: #ecb94f;
   --gold-ink: #1a1408;
@@ -39,9 +43,9 @@
   --fs-small: 14px;
 }
 
-/* Typography, option 1 "Marca" (default): Montserrat, the style of the MODERA GROUP wordmark, a heavy word beside
-   a light one. Titles are uppercase: key words at 600, the second line at 300 in gold. */
-:root, html[data-type="1"] {
+/* Typography: Montserrat, the style of the MODERA GROUP wordmark, a heavy word beside a light one. Titles are
+   uppercase: key words at 600, the second line at 300 in gold. Every title reads these tokens. */
+:root {
   --font-display: "Montserrat", "Century Gothic", "Segoe UI", sans-serif;
   --font-body: "Montserrat", "Century Gothic", "Segoe UI", sans-serif;
   --display-weight: 600;
@@ -51,34 +55,8 @@
   --display-case: uppercase;
   --display-leading: 1.1;
   --display-stretch: 100%;
-  --display-scale: 1; /* evens the options out: a narrow face is set larger, a wide one smaller */
+  --display-scale: 1; /* a multiplier on every title size: a narrower face would be set larger, a wider one smaller */
 }
-/* Options 2 and 3 are for Javier's review only (js/review.js, ?revisar). Delete the two he does not pick. */
-html[data-type="2"] {
-  --font-display: "Marcellus", Georgia, "Times New Roman", serif;
-  --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
-  --display-weight: 400;
-  --display-weight-2: 400;
-  --display-tracking: 0.01em;
-  --display-tracking-2: 0.01em;
-  --display-case: none;
-  --display-leading: 1.12;
-  --display-stretch: 100%;
-  --display-scale: 1.16;
-}
-html[data-type="3"] {
-  --font-display: "Archivo", "Arial", sans-serif;
-  --font-body: "Archivo", "Segoe UI", system-ui, sans-serif;
-  --display-weight: 700;
-  --display-weight-2: 300;
-  --display-tracking: 0.01em;
-  --display-tracking-2: 0.04em;
-  --display-case: uppercase;
-  --display-leading: 1.08;
-  --display-stretch: 125%;
-  --display-scale: 0.82;
-}
-
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
@@ -186,6 +164,8 @@ main > section:nth-child(even) { --ground: var(--bg-2); }
 }
 .link:hover { border-color: var(--gold); gap: 14px; }
 .link svg { width: 16px; height: 16px; }
+/* the same quiet link look on a button (an action that stays on the page: "Enviar otra consulta") */
+button.link { background: none; border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; font: inherit; font-weight: 500; cursor: pointer; }
 
 /* Nav: one row, on the container's edges. Under 1100 px the links fold into the menu button; it never wraps. */
 
@@ -196,10 +176,10 @@ main > section:nth-child(even) { --ground: var(--bg-2); }
   border-bottom: 1px solid transparent;
   transition: height 0.35s var(--ease-out-quart), background-color 0.35s, border-color 0.35s;
 }
-.nav.is-compact { height: 64px; background: oklch(0.14 0.012 75 / 0.96); border-bottom-color: var(--line); }
+.nav.is-compact { height: 64px; background: rgba(12, 8, 5, 0.96); border-bottom-color: var(--line); }
 .nav__brand { display: flex; align-items: center; gap: 12px; flex: none; text-decoration: none; color: var(--ink); }
 .mark { width: 40px; height: 40px; flex: none; }
-/* the wordmark is the brand's own lettering: it does not follow the type option */
+/* the wordmark is the brand's own lettering: it does not follow the type tokens */
 .wordmark { display: flex; flex-direction: column; line-height: 1; font-family: "Montserrat", "Century Gothic", "Segoe UI", sans-serif; }
 .wordmark b { font-weight: 700; font-size: 17px; letter-spacing: 0.08em; color: #d2cec7; }
 .wordmark span { font-weight: 400; font-size: 10.5px; letter-spacing: 0.3em; color: #a8a39b; margin-top: 4px; }
@@ -247,7 +227,7 @@ main > section:nth-child(even) { --ground: var(--bg-2); }
 
    The headline is set in the column the 3D house leaves free, so its size comes from that column, not from the
    page's type scale: js/scene.js keeps the house right of 43.3% of the width (45.9% from 16:9 up), the column ends
-   a little before that line, and the words stack one per line (CONSTRUIMOS is the longest, 8.6 em in option 1).
+   a little before that line, and the words stack one per line (CONSTRUIMOS is the longest, 8.6 em in Montserrat).
    Where the window is too short for four lines the headline runs in two (12.9 em) instead. */
 
 :root { --vh: 1vh; }
@@ -258,7 +238,7 @@ main > section:nth-child(even) { --ground: var(--bg-2); }
   --hero-edge: max(var(--pad), calc((100vw - var(--max)) / 2));
   --hero-col: calc(var(--house-left) - var(--hero-edge));
   --hero-em: 8.75;
-  /* the size at which the longest line fills the column, in the current type option */
+  /* the size at which the longest line fills the column */
   --hero-fit: calc(var(--hero-col) / var(--hero-em) * var(--display-scale));
   /* the two calls to action fall into two rows when the column is narrower than about 494 px: 52 px less for the headline */
   --cta-wrap: clamp(0px, calc((494px - var(--hero-col)) * 100), 52px);
@@ -268,7 +248,7 @@ main > section:nth-child(even) { --ground: var(--bg-2); }
   --hero-top: clamp(96px, calc(13 * var(--vh)), 132px);
   --hero-bottom: clamp(24px, calc(4 * var(--vh)), 44px);
   --house-x: 70%;
-  --track: oklch(0.36 0.014 75);
+  --track: #423c35; /* OKLCH 0.36 0.014 75 */
   position: relative; overflow: hidden;
   height: 100vh; height: 100svh; min-height: 640px;
   display: grid; grid-template-columns: minmax(0, var(--hero-col)) minmax(0, 1fr);
@@ -280,17 +260,19 @@ main > section:nth-child(even) { --ground: var(--bg-2); }
   position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover;
   opacity: 0; transform: scale(1.03); pointer-events: none;
   transition: opacity 0.45s var(--ease-out-quart), transform 0.9s var(--ease-out-expo);
+  display: none; /* "Ver la obra real" belongs to the 3D: the photo (loading="lazy") is fetched once the play starts */
 }
+html:not(.static-hero) .hero.is-on:not(.is-stack) .hero__photo { display: block; }
 .hero.photo-on .hero__photo { opacity: 1; transform: none; }
 .hero__scrim {
   position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(180deg, oklch(0.14 0.012 75 / 0.82) 0%, oklch(0.14 0.012 75 / 0) 150px),
-    linear-gradient(90deg, oklch(0.14 0.012 75 / 0.9) 0%, oklch(0.14 0.012 75 / 0.6) 30%, oklch(0.14 0.012 75 / 0) 46%);
+    linear-gradient(180deg, rgba(12, 8, 5, 0.82) 0%, rgba(12, 8, 5, 0) 150px),
+    linear-gradient(90deg, rgba(12, 8, 5, 0.9) 0%, rgba(12, 8, 5, 0.6) 30%, rgba(12, 8, 5, 0) 46%);
 }
 .hero__scrim--end {
   opacity: 0; transition: opacity 0.6s var(--ease-out-quart);
-  background: linear-gradient(0deg, oklch(0.14 0.012 75 / 0.86) 0%, oklch(0.14 0.012 75 / 0.42) 16%, oklch(0.14 0.012 75 / 0) 32%);
+  background: linear-gradient(0deg, rgba(12, 8, 5, 0.86) 0%, rgba(12, 8, 5, 0.42) 16%, rgba(12, 8, 5, 0) 32%);
 }
 .hero.is-final .hero__scrim--end { opacity: 1; }
 
@@ -362,16 +344,16 @@ main > section:nth-child(even) { --ground: var(--bg-2); }
 }
 .hero__actions { display: flex; gap: 8px; }
 .hero__actions .btn { min-height: 48px; padding: 0 15px; font-size: 13.5px; }
-.hero__actions .btn--ink { background: oklch(0.14 0.012 75 / 0.72); border-color: oklch(0.5 0.014 80); }
+.hero__actions .btn--ink { background: rgba(12, 8, 5, 0.72); border-color: #67635a; /* OKLCH 0.5 0.014 80 */ }
 .hero__actions .btn--ink:hover { border-color: var(--ink); }
 .hero__actions .btn svg { width: 16px; height: 16px; }
 
 .hero__orbit {
   position: absolute; left: var(--house-x); top: calc(var(--hero-top) - 4px); z-index: 4; transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px;
-  border: 1px solid oklch(0.78 0.14 80 / 0.6); border-radius: 999px;
+  border: 1px solid rgba(230, 172, 61, 0.6); border-radius: 999px; /* OKLCH 0.78 0.14 80 at 0.6 */
   color: var(--gold); font: 500 13px/1 var(--font-body); letter-spacing: 0.04em; white-space: nowrap;
-  background: oklch(0.14 0.012 75 / 0.6); pointer-events: none;
+  background: rgba(12, 8, 5, 0.6); pointer-events: none;
   opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ease-out-quart), visibility 0s 0.4s;
 }
 .hero.can-orbit .hero__orbit { opacity: 1; visibility: visible; transition-delay: 0s; }
@@ -420,6 +402,40 @@ html.static-hero .hero__scrim,
 html.static-hero .hero__build { display: none; }
 html.static-hero .hero__copy { padding: 150px var(--edge) 56px; }
 html.static-hero .hero__static { display: block; padding: 0 var(--edge) var(--section); }
+
+/* Photo timelapse (js/fallback.js): the hero when its 3D will not run (obra:fallback; reduced motion keeps the
+   static hero). Five frames of one shot stack by stage and crossfade on the hero's clock; the rail and the end
+   controls work as over the 3D, without the orbit and without "Ver la obra real" (the play ends on the real photo).
+   Wide: full-bleed under the scrims, like the real photo. Narrow: the whole picture between the copy and the bottom
+   panel, where the 3D house stands (js/hero.js sets top and bottom). While it plays only opacity and transform change. */
+.stack {
+  position: absolute; inset: 0; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.45s var(--ease-out-quart), visibility 0s 0.45s;
+}
+.stack.is-on { opacity: 1; visibility: visible; transition-delay: 0s; will-change: transform; }
+.stack.is-cut { transition: none; } /* mid-play: over the 3D's last frame, at full opacity at once */
+.stack img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; }
+.stack img[data-stage="5"] { opacity: 1; }
+.hero.is-stack .hero__orbit, .hero.is-stack #hero-real { display: none; }
+/* the 3D's last frame stays under the photos until they are painted, then fades out (js/hero.js photosOn) */
+.hero.is-photos .hero__canvas { opacity: 0; visibility: hidden; transition: opacity 0.35s var(--ease-out-quart), visibility 0s 0.35s; }
+html.static-hero .stack { display: none; }
+
+/* The honesty tag on the picture (js/hero.js): "Recreación" while a recreated frame of the timelapse shows, "Foto
+   real" once the finished photo alone is on screen, and "Foto real" on "Ver la obra real". Small and quiet: the
+   lettering of the project captions (.project__pair figcaption) on the page's black, so it reads on any photo. Wide:
+   top right under the bar, clear of the copy. Narrow: js/hero.js sets left and top to the top-left corner of the
+   picture as drawn, flush, the corner that shows sky in all five frames; 19 px tall, it stays above the canopy roof
+   of the finished house even on a 266 px picture. Only its opacity changes. */
+.shot-tag {
+  position: absolute; z-index: 2; top: var(--hero-top); right: var(--edge);
+  padding: 4px 8px; border-radius: 2px; background: rgba(12, 8, 5, 0.78);
+  font: 600 11px/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink);
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; visibility: hidden; transition: opacity 0.3s var(--ease-out-quart), visibility 0s 0.3s;
+}
+.shot-tag.is-on, .hero.photo-on .shot-tag--photo { opacity: 1; visibility: visible; transition-delay: 0s; }
+html.static-hero .shot-tag { display: none; }
 
 .static__fig { overflow: hidden; aspect-ratio: 3 / 2; max-height: 70vh; width: 100%; }
 .static__fig img { width: 100%; height: 100%; object-fit: cover; }
@@ -524,6 +540,9 @@ html.static-hero .hero__static { display: block; padding: 0 var(--edge) var(--se
 .spec__toggle { display: none; }
 .spec__model { position: relative; background: var(--bg); aspect-ratio: 16 / 7; margin-bottom: clamp(24px, 3vw, 40px); overflow: hidden; }
 .spec__model.is-off { display: none; }
+/* no model (Three.js ruled out or failed): its "Ver ... en 3D" buttons go with it; the phone's 20 / 40 toggle stays,
+   it also picks the table's column */
+.spec__model.is-off ~ .spec__table .spec__pick { display: none; }
 .spec__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .spec__dim { position: absolute; display: grid; gap: 6px; color: var(--ink); pointer-events: none; }
 .spec__dim b {
@@ -720,7 +739,7 @@ html.static-hero .hero__static { display: block; padding: 0 var(--edge) var(--se
     --hero-fs: min(var(--hero-fit), max(24px, calc(12.6 * var(--vh) - 66px)), 60px);
     grid-template-columns: minmax(0, 1fr); padding: 0;
   }
-  .hero__scrim { background: linear-gradient(180deg, oklch(0.14 0.012 75 / 0.94) 0%, oklch(0.14 0.012 75 / 0.8) 28%, oklch(0.14 0.012 75 / 0) 46%); }
+  .hero__scrim { background: linear-gradient(180deg, rgba(12, 8, 5, 0.94) 0%, rgba(12, 8, 5, 0.8) 28%, rgba(12, 8, 5, 0) 46%); }
   .hero__scrim--end { display: none; }
   /* the whole real house, where the 3D house stands, on the page's black (a portrait crop would show one wall) */
   .hero__photo { object-fit: contain; object-position: 50% 55%; background: var(--bg); }
@@ -732,7 +751,7 @@ html.static-hero .hero__static { display: block; padding: 0 var(--edge) var(--se
 
   .hero__build {
     padding: 118px var(--pad) 14px;
-    background: linear-gradient(0deg, oklch(0.14 0.012 75 / 0.97) 0%, oklch(0.14 0.012 75 / 0.9) 56%, oklch(0.14 0.012 75 / 0) 100%);
+    background: linear-gradient(0deg, rgba(12, 8, 5, 0.97) 0%, rgba(12, 8, 5, 0.9) 56%, rgba(12, 8, 5, 0) 100%);
   }
   .hero__track { position: relative; }
   .rail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
@@ -767,6 +786,11 @@ html.static-hero .hero__static { display: block; padding: 0 var(--edge) var(--se
   .hero__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
   .hero__actions .btn { min-height: 46px; padding: 0 8px; font-size: 13.5px; }
   .hero__actions .btn--gold { grid-column: 1 / -1; }
+  .hero.is-stack .hero__actions .btn--gold { grid-column: auto; } /* "Ver de nuevo" and "Cotizar la suya" share a row */
+
+  /* the timelapse: the whole picture, no crop, on the page's black */
+  .stack img { object-fit: contain; }
+  .shot-tag { top: 0; right: auto; left: 0; border-radius: 0 0 2px 0; } /* js/hero.js puts it on the picture's corner */
 
   .hero__orbit { left: auto; right: 0; top: auto; bottom: calc(100% + 14px + 112px); transform: none; gap: 7px; padding: 7px 10px; font-size: 11.5px; letter-spacing: 0.02em; }
   .hero__orbit svg { width: 15px; height: 15px; }
@@ -880,6 +904,17 @@ html.static-hero .hero__static { display: block; padding: 0 var(--edge) var(--se
   .hero__done { display: none; }
   .hero__actions { margin-top: 0; }
   .hero__orbit { bottom: calc(100% + 14px + 110px); }
+}
+
+/* The smallest phones (320 wide): brand, "Cotizar" and the menu button share 280 px between the page's margins, so the
+   bar tightens its gaps, the mark and the button padding, never the targets ("Cotizar" and the menu button stay
+   44 px) and never the margins (the brand keeps to the page's left edge) */
+@media (max-width: 359px) {
+  .nav { gap: 6px; }
+  .nav__brand { gap: 8px; }
+  .mark { width: 32px; height: 32px; }
+  .nav__cta { padding: 0 10px; gap: 6px; }
+  .nav__menu { width: 44px; height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

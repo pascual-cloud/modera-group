@@ -94,11 +94,16 @@
 
   /* The contact form itself (validation, the WhatsApp message, the sent state) is in js/form.js.
      A chapter's "o déjenos sus datos" link arrives at the form with that line already chosen (data-tipo holds the
-     option's value). The link itself does the scrolling; the input event lets the form re-check a marked field. */
+     option's value). Chapter 01's link (data-tipo-by-size) takes the size shown in the spec sheet instead, so a
+     visitor who chose 40 pies HQ asks for it. After a send the form is folded away under its sent state: the link
+     brings it back first (js/form.js). The link itself does the scrolling; the input event lets the form re-check a
+     marked field. */
   var tipoSelect = document.getElementById('f-tipo');
+  var SIZE_TIPO = { '20': 'Contenedor 20 pies', '40': 'Contenedor 40 pies HQ' };
   all('a[data-tipo]').forEach(function (a) {
     a.addEventListener('click', function () {
-      var want = a.dataset.tipo;
+      if (window.obraForm && typeof window.obraForm.reopen === 'function') window.obraForm.reopen();
+      var want = (a.hasAttribute('data-tipo-by-size') && spec && SIZE_TIPO[spec.dataset.show]) || a.dataset.tipo;
       var known = all('option', tipoSelect).some(function (o) { return o.value === want; });
       if (!known) return;
       tipoSelect.value = want;

@@ -11,9 +11,11 @@
      or the hero is not ready (obra:ready) within 10 s. Nothing that finishes later starts the hero (the spec-sheet
      model is still built when Three.js arrives late);
    - 'error': the import failed, or building or warming up the hero threw;
-   - 'slow': once the build plays, its frames take more than 45 ms on average over the first 1.2 s of play
-     (frameMs holds that mean once measured). A gap over 1 s is a stall, not a frame, and is left out; three stalls
-     before the 1.2 s add up are 'slow' as well. The hero's 3D stops there;
+   - 'slow': once the build plays, the median of its frames over the first 1.2 s of play is over 45 ms (frameMs
+     holds that median once measured; one long frame among fast ones does not move it). A gap over 1 s is a stall,
+     not a frame, and is left out; three stalls before the 1.2 s add up are 'slow' as well. The hero's 3D stops
+     drawing there, its last frame left on the canvas until js/hero.js has the photos over it and calls
+     window.obraScene.release();
    - 'ok': 3D runs. use3D is false for every other reason.
    Whenever the hero's 3D will not run, document gets obra:fallback with detail.reason, once; js/hero.js takes the
    hero over from there. A hero that is static by choice (reduced motion, html.static-hero set by js/hero.js before
@@ -21,7 +23,7 @@
 (function () {
   'use strict';
 
-  var THREE_URL = (window.MODERA && window.MODERA.THREE_URL) || 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  var THREE_URL = (window.MODERA && window.MODERA.THREE_URL) || 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
   var NARROW_MEDIA = (window.MODERA && window.MODERA.NARROW_MEDIA) || '(max-width: 900px)';
   var IMPORT_TIMEOUT_MS = 6000, READY_TIMEOUT_MS = 10000, PROBE_MS = 1200, SLOW_FRAME_MS = 45, STALL_MS = 1000, STALL_LIMIT = 3;
   var root = document.documentElement;
@@ -826,13 +828,19 @@
     }
 
     /* Slow-device probe (see the gate at the top). Counts the frames that drew the scene while the build moved, with
-       the tab visible and the hero on screen, until they add up to PROBE_MS; their mean above SLOW_FRAME_MS means
+       the tab visible and the hero on screen, until they add up to PROBE_MS; their median above SLOW_FRAME_MS means
        the build would crawl (the clock moves at most 50 ms per frame), so the hero stops and hands over ('slow').
+       The median, not the mean: one long task just under STALL_MS among fast frames (a script, a garbage collection)
+       would lift a mean over the line on a capable phone, and it leaves the median where the device really is.
        A gap over STALL_MS is a stall (one long task on the page), not a frame, and is left out; but STALL_LIMIT of
        them before the frames add up is a device that only stalls, so that is 'slow' too.
        It runs only while the hero draws: each drawn frame wakes it, an idle frame puts it back to sleep. */
     var drawn = 0, stopped = false;
-    var probe = { sum: 0, n: 0, stalls: 0, last: 0, drawn: -1, p: -1, raf: 0, onScreen: true, done: false };
+    var probe = { frames: [], sum: 0, stalls: 0, last: 0, drawn: -1, p: -1, raf: 0, onScreen: true, done: false };
+    function median(list) {
+      var s = list.slice().sort(function (a, b) { return a - b; }), m = s.length >> 1;
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
     function probeTick(now) {
       probe.raf = 0;
       if (probe.done || stopped) return;
@@ -841,13 +849,14 @@
       if (probe.last && drew && p !== probe.p && probe.onScreen && !document.hidden) {
         var dt = now - probe.last;
         if (dt > STALL_MS) probe.stalls++;
-        else { probe.sum += dt; probe.n++; }
+        else { probe.sum += dt; probe.frames.push(dt); }
       }
       probe.last = now; probe.drawn = drawn; probe.p = p;
       if (probe.sum >= PROBE_MS || probe.stalls >= STALL_LIMIT) {
         probe.done = true;
-        gate.frameMs = probe.n ? Math.round(probe.sum / probe.n * 10) / 10 : null;
-        if (probe.stalls >= STALL_LIMIT || probe.sum / probe.n > SLOW_FRAME_MS) { stop(); fallback('slow'); }
+        var mid = probe.frames.length ? median(probe.frames) : null;
+        gate.frameMs = mid === null ? null : Math.round(mid * 10) / 10;
+        if (probe.stalls >= STALL_LIMIT || mid > SLOW_FRAME_MS) { stopped = true; fallback('slow'); }
         return;
       }
       if (drew) probe.raf = requestAnimationFrame(probeTick);
@@ -860,12 +869,18 @@
       new IntersectionObserver(function (en) { probe.onScreen = en[en.length - 1].isIntersecting; probe.last = 0; }, { threshold: 0 }).observe(canvas);
     }
 
-    /* After 'slow': no more frames, and the GPU memory goes back to the page (the canvas is hidden from here on) */
-    function stop() {
+    /* After 'slow' no frame is drawn again (stopped), but the last one stays on the canvas, context kept, so the hero
+       never goes dark: js/hero.js puts the photo timelapse over it and then calls obraScene.release(), and only then
+       does the GPU memory go back to the page. stop() is the start budget running out: nothing was shown, free now. */
+    var released = false;
+    function release() {
       stopped = true;
+      if (released) return;
+      released = true;
       try { rtScene.dispose(); rtA.dispose(); rtB.dispose(); L.key.shadow.dispose(); renderer.dispose(); renderer.forceContextLoss(); }
       catch (e) { /* only freeing memory: nothing to show */ }
     }
+    function stop() { release(); }
 
     /* Warm-up before obra:ready. On a first visit the first frame with the container, and again with the deck,
        stalled up to a second (shader compiles, texture uploads), and the autoplay clock (50 ms per frame at most)
@@ -894,6 +909,7 @@
           drawn++; probeWake();
         },
         resize: resize,
+        release: release,
         info: function () { return lastInfo; },
         houseRect: houseRect,
         pillarScreenPoint: pillarScreenPoint
@@ -960,16 +976,31 @@
       return Lc;
     }
 
-    var cur = 0, from = 0, to = 0, animStart = 0, ANIM = 750, built = -1, yaw = 0, visible = false, running = false, last = 0;
+    // The model starts on the size the sheet shows: a visitor can choose 40 pies HQ before Three.js has arrived
+    // (js/page.js switches the table at once), and the model and its labels must not then read 20 pies.
+    var sheet = document.getElementById('incluye');
+    var first = sheet && sheet.dataset.show === '40' ? 1 : 0;
+    var cur = first, from = first, to = first, animStart = 0, ANIM = 750, built = -1, yaw = 0, visible = false, running = false, last = 0;
+    function labels(m) {
+      var Lc = lerp(6.06, 12.19, m), H = lerp(2.59, 2.90, m);
+      dimLen.textContent = Lc.toFixed(2) + ' m'; dimH.textContent = H.toFixed(2) + ' m';
+      dimName.textContent = m < 0.5 ? '20 pies' : '40 pies HQ';
+    }
+    labels(cur);
+    /* It draws a frame only when something changes: the size toggle (a 750 ms turn), a resize, coming into view. On
+       top of that a slow idle sway keeps it drawing while in view, except under reduced motion and once the hero's 3D
+       has fallen back (any reason): a device too slow for the hero is too slow for that too. After a fallback the
+       sway stops where it is, so the picture never jumps. */
     function frame(now) {
       if (!running) return;
       var t = Math.min(1, (now - animStart) / ANIM);
       cur = lerp(from, to, outExpo(t));
       if (Math.abs(cur - built) > 0.002 || built < 0) { rebuild(cur); built = cur; }
       var Lc = lerp(6.06, 12.19, cur), H = lerp(2.59, 2.90, cur);
-      dimLen.textContent = Lc.toFixed(2).replace('.', '.') + ' m'; dimH.textContent = H.toFixed(2) + ' m';
-      dimName.textContent = cur < 0.5 ? '20 pies' : '40 pies HQ';
-      yaw = reduced ? 0 : Math.sin(now * 0.00025) * 0.14;
+      labels(cur);
+      var still = reduced || fellBack;
+      if (reduced) yaw = 0;
+      else if (!fellBack) yaw = Math.sin(now * 0.00025) * 0.14;
       var w = canvas.clientWidth, h = canvas.clientHeight;
       if (w && h && (w !== last)) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); last = w; }
       var az = -0.62 + yaw, el = 0.3, halfV = camera.fov * 0.5 * Math.PI / 180, half = Math.atan(Math.tan(halfV) * camera.aspect);
@@ -978,7 +1009,7 @@
       camera.position.set(r * Math.cos(el) * Math.sin(az), cy + r * Math.sin(el), r * Math.cos(el) * Math.cos(az));
       camera.lookAt(0, cy - 0.3, 0);
       renderer.render(scene, camera);
-      if (t >= 1 && (reduced || !visible)) { running = false; return; }
+      if (t >= 1 && (still || !visible)) { running = false; return; }
       requestAnimationFrame(frame);
     }
     function start() { if (!running) { running = true; requestAnimationFrame(frame); } }

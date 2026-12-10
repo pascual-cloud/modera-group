@@ -10,7 +10,8 @@ window.MODERA = Object.assign({
   // the narrow (phone) layout: the same rule as the @media (max-width: 900px) block in css/site.css; the 3D camera
   // frames the house by it, so the scene and the page always agree on the layout (tests/hero.mjs checks the CSS)
   NARROW_MEDIA: '(max-width: 900px)',
-  THREE_URL: 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+  // the minified build of r170: the same module, about 139 KB over brotli instead of 207 KB, and half the code to parse
+  THREE_URL: 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js',
   // The message each WhatsApp link opens with. A link says which one it wants with data-wa="<key>"; js/page.js
   // writes the address at load. index.html carries the same addresses already, so the links work without
   // JavaScript: when a text changes here, change the matching href there too (tests/content.mjs compares them).

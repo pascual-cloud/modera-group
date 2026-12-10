@@ -1,6 +1,7 @@
 /* Modera Group · contact form (no dependencies).
    The form does not store anything: it writes the visitor's request as a WhatsApp message and opens it, so the owner
-   receives it where he already answers. window.obraForm.compose builds that message; normalizePhone checks the number.
+   receives it where he already answers. window.obraForm.compose builds that message; normalizePhone checks the number;
+   reopen brings the form back after a send, for another request.
    When window.MODERA.FORM_ENDPOINT is set the request is also posted there, and the page says "received" only once
    the endpoint answers 2xx. Needs js/config.js (phones, emails, FORM_ENDPOINT). The pre-select from a chapter's
    "o déjenos sus datos" link lives in js/page.js. */
@@ -15,6 +16,7 @@
   var sentText = sent.querySelector('p');
   var sentWa = document.getElementById('sent-wa');
   var sentMail = document.getElementById('sent-mail');
+  var sentAgain = document.getElementById('sent-again');
   var submitBtn = form.querySelector('button[type="submit"]');
   var submitLabel = submitBtn.textContent;
   var busy = false;
@@ -125,6 +127,27 @@
     sent.classList.add('is-on');
     sentTitle.focus({ preventScroll: true });
     bring(sent);
+  }
+
+  /* Another request after a send: the form comes back in the sent state's place with the visitor's name, phone and
+     email, the line as it was and the message cleared. "Enviar otra consulta" does it, and so does a chapter's "o
+     déjenos sus datos" (js/page.js calls window.obraForm.reopen, then chooses its line). True if the form came back. */
+  function reopen() {
+    if (!sent.classList.contains('is-on')) return false;
+    form.mensaje.value = '';
+    status.textContent = '';
+    sent.classList.remove('is-on');
+    form.classList.remove('is-sent');
+    return true;
+  }
+  window.obraForm.reopen = reopen;
+  if (sentAgain) {
+    sentAgain.addEventListener('click', function () {
+      if (!reopen()) return;
+      // the button is gone with the sent state: the focus goes to the line, the likeliest thing to change
+      form.tipo.focus({ preventScroll: true });
+      bring(form);
+    });
   }
 
   function showFailed(msg) {
